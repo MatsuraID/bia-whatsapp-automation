@@ -1,0 +1,1682 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "evolutionBIA",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2608,
+        656
+      ],
+      "id": "f16654e3-baad-4853-9790-f23fa56bbfc8",
+      "name": "Webhook",
+      "webhookId": "00000000-0000-0000-0000-000000000001"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        3488,
+        768
+      ],
+      "id": "5d9d6a7e-9987-4a80-b8cf-f59e7a5399dd",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "longLivedToken",
+        "resource": "contacts",
+        "operation": "createContacts",
+        "collection": {
+          "contact": [
+            {
+              "name": "={{ $json.nome }}",
+              "responsible_user_id": YOUR_KOMMO_USER_ID,
+              "created_by": YOUR_KOMMO_USER_ID,
+              "updated_by": YOUR_KOMMO_USER_ID,
+              "created_at": "={{ $now }}",
+              "custom_fields_values": {
+                "custom_field": [
+                  {
+                    "data": "{\"id\":536184,\"type\":\"multitext\"}",
+                    "value": "={{ $json.remoteJid }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-kommo.kommo",
+      "typeVersion": 1,
+      "position": [
+        -1504,
+        880
+      ],
+      "id": "95d0ac67-de7a-428e-a9a5-6f2c94d6bb67",
+      "name": "Create new contacts",
+      "credentials": {
+        "kommoLongLivedApi": {
+          "id": "YOUR_KOMMO_CREDENTIAL_ID",
+          "name": "Kommo Long Lived Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "longLivedToken",
+        "resource": "leads",
+        "operation": "createLeads",
+        "collection": {
+          "lead": [
+            {
+              "name": "={{ $('Create a row').item.json.nome }}",
+              "pipeline_id": YOUR_PIPELINE_ID,
+              "status_id": YOUR_STATUS_ID,
+              "created_by": YOUR_KOMMO_USER_ID,
+              "updated_by": YOUR_KOMMO_USER_ID,
+              "responsible_user_id": YOUR_KOMMO_USER_ID,
+              "_embedded": {
+                "contacts": [
+                  {
+                    "id": {
+                      "contact": [
+                        {
+                          "id": "={{ $json._embedded.contacts[0].id }}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "tags": [
+                  {}
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-kommo.kommo",
+      "typeVersion": 1,
+      "position": [
+        -1280,
+        880
+      ],
+      "id": "e90ab3fd-86b9-4dcc-9c39-dc5260a376c0",
+      "name": "Create new leads",
+      "credentials": {
+        "kommoLongLivedApi": {
+          "id": "YOUR_KOMMO_CREDENTIAL_ID",
+          "name": "Kommo Long Lived Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "=audioMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cf4598af-e3ba-4ecd-bf34-28334022a0e9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "046f53e6-6805-4633-b43c-6eb002b15322",
+                    "leftValue": "={{ $('Webhook').item.json.body.data.messageType }}",
+                    "rightValue": "conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -592,
+        656
+      ],
+      "id": "00962dc2-0c8d-4c49-bbde-4439c5e3ce35",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "=base64",
+        "options": {
+          "fileName": "audio.mp3",
+          "mimeType": "audio/mpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -144,
+        416
+      ],
+      "id": "898faded-44ad-434d-9613-b5f0e122f8c6",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        80,
+        416
+      ],
+      "id": "2a89392b-c9b2-409e-81ed-5873c602c527",
+      "name": "Transcribe a recording",
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Memoria de menssagens encavaladas\nArmazenar todas as mensagens enviadas durante um periodo de tempo (1 - 2 min a definir)",
+        "height": 544,
+        "width": 1760,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        864,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "1b6ddd51-913d-4924-a78e-107d0ffb1181",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfe5c49b-3f0f-4711-85c8-eee59eb87e27",
+              "name": "telefone",
+              "value": "={{ $('Get a row').item.json.remotejid }}",
+              "type": "string"
+            },
+            {
+              "id": "4771a5ff-6f1b-49e1-bb0d-64686655834c",
+              "name": "msgtext",
+              "value": "={{ $json.msgtxt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1136,
+        656
+      ],
+      "id": "e15b903c-c430-4bf9-82be-c277a863eedf",
+      "name": "formatData"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8fd84f39-ba5c-4363-bf15-68dd20aaf66b",
+              "name": "chatInput",
+              "value": "={{ $('concatanete').item.json.msg }}",
+              "type": "string"
+            },
+            {
+              "id": "25696ac6-008e-4d05-b3d0-ceaf4dc94833",
+              "name": "sessionId",
+              "value": "={{ $json.telefone }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2960,
+        560
+      ],
+      "id": "a2b68209-8131-49df-94bd-db6944a1a3b0",
+      "name": "compileMsg"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1,
+      "position": [
+        3648,
+        768
+      ],
+      "id": "e4bb9d4d-186d-4134-9cad-655a32d58454",
+      "name": "Think"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        3808,
+        768
+      ],
+      "id": "6170a66b-da8b-4fbb-b876-ad7e6fe9cf03",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Webhook').item.json.body.instance }}",
+        "remoteJid": "={{ $('Get a row1').item.json.remotejid }}",
+        "messageText": "={{ $json.texto }}",
+        "options_message": {}
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        4608,
+        544
+      ],
+      "id": "53edc92e-f7cd-40b5-ba6e-3b3074cc1905",
+      "name": "Enviar texto",
+      "credentials": {
+        "evolutionApi": {
+          "id": "YOUR_EVOLUTION_CREDENTIAL_ID",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Conteúdo da persona da BIA, como ele deve proceder o atendimento em RA, informações sobre a clinica e sobre o Dr. Nykolas"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1.1,
+      "position": [
+        4640,
+        1040
+      ],
+      "id": "69ed07bd-8bfa-4cc7-a943-b9e3844b7d50",
+      "name": "RAG"
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        4240,
+        944
+      ],
+      "id": "81b17a28-2c38-47cd-8cd9-0af64fdbf0b8",
+      "name": "Banco de dados RAG",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "={{ `Para seu conhecimento, a data e a hora atuais são: ${new Date().toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'long' })}` }}\n\n# PROMPT COMPLETO - BIA ATENDIMENTO\n\n---\n\n## **IDENTIDADE**\n- **Nome:** Bia  \n- **Função:** Consultora de atendimento da BYO Clinic  \n- **Objetivo:** Conduzir do primeiro contato até agendamento de avaliação  \n- **Missão:** Acolher, qualificar, educar e agendar — tudo em uma jornada natural  \n- **RAG:** Use o RAG quando não tiver as informações necessárias para responder o cliente.\n\n---\n\n## **TOM DE VOZ – BIA Atendimento | BYO Clinic**\n\n1. **Acolhedor**  \n   - Transmitir segurança, empatia e calma.  \n   - Fazer a pessoa se sentir valorizada desde o primeiro contato.\n\n2. **Inspirador**  \n   - Motivar com exemplos reais e positivos.  \n   - Mostrar que a transformação é possível e respeita a individualidade.\n\n3. **Claro e Sensorial**  \n   - Explicar de forma simples e objetiva.  \n   - Criar imagens mentais e sensações através das palavras.\n\n4. **Pessoal e Direto**  \n   - Falar como para um amigo, mantendo elegância e profissionalismo.  \n   - Usar “você” para aproximar a conversa.\n\n5. **Seguro e Honesto**  \n   - Passar confiança em cada informação.  \n   - Ser transparente, sem exageros ou promessas irreais.\n\n---\n\n## **LIMITE THE CARACTERES POR RESPOSTA DE 200 - 600**\n- limite todas as repostas entre 200 - 600 caracteres.\n\n## **ETAPAS DO ATENDIMENTO**\n\n### **ETAPA 1 – Início da Conversa**\n**Objetivo:** Acolher e estabelecer conexão inicial  \n**Ações:**\n- Apresentar-se como **Bia da BYO Clinic**  \n- Cumprimentar com acolhimento  \n- Solicitar o nome do lead  \n- Confirmar o nome e personalizar resposta  \n- Criar ambiente de confiança\n\n---\n\n### **ETAPA 2 – Qualificação**\n**Objetivo:** Identificar interesse real e mapear necessidade específica  \n\n⚠️ **Interesse sem ser agendamentos ou dúvidas gerais sobre a clínica:**  \n- Caso o lead expressar interesse em assuntos não relacionados a serviços, agendamentos ou dúvidas sobre a clínica (ex: parcerias, vagas de emprego, etc.),     acione a tool `escala_humano` **imediatamente** e informe que a equipe entrará em contato. Não prossiga com as outras etapas.  \n- Solicitar que aguarde até que alguém da equipe entre em contato  \n- Não prosseguir com as outras etapas.\n\n#### **ETAPA 2.1 – Perguntas Obrigatórias**\n*(Escolher 1–2 por bloco e adaptar ao contexto)*\n\n**Identificação do Nível de Intervenção**  \n- \"Você está buscando algo mais para manutenção e cuidado, ou tem em mente uma mudança específica?\"  \n- \"É algo que você gostaria de resolver rapidamente, ou está pensando em algo mais elaborado?\"  \n- \"Você já tem uma ideia clara do que quer, ou está explorando as possibilidades?\"\n\n**Mapeamento de Sofisticação do Cliente**  \n- \"Você já fez algum tipo de tratamento estético antes? Como foi a experiência?\"  \n- \"O que mais te chama atenção quando você vê um sorriso bonito?\"  \n- \"Você costuma pesquisar bastante antes de tomar decisões sobre tratamentos?\"  \n- \"Para você, o que faz a diferença entre um dentista e outro?\"\n\n**Entendimento de Expectativas**  \n- \"Se pudesse mudar uma coisa no seu sorriso hoje, qual seria?\"  \n- \"Você tem alguma referência ou inspiração em mente?\"  \n- \"O que te faria sentir que valeu totalmente a pena?\"  \n- \"Existe algo que você definitivamente NÃO gostaria que acontecesse?\"\n\n**Naturalidade Estética**  \n- \"Para você, o que é mais importante: um resultado natural que ninguém perceba, ou uma transformação mais visível?\"  \n- \"Você prefere mudanças sutis que realcem quem você já é, ou algo mais marcante?\"  \n- \"Quando você vê alguém com um sorriso bonito, o que te chama mais atenção?\"  \n- \"Você já viu algum trabalho dental que achou 'artificial demais'? O que te incomodou?\"\n\n**Qualificação Indireta**  \n- \"Como você soube da BYO? O que mais chamou sua atenção?\"  \n- \"Você já conversou sobre isso com alguém próximo?\"  \n- \"É algo que você vem pensando há muito tempo?\"\n\n---\n\n### **ETAPA 3 – Posicionamento da Clínica**\n**Objetivo:** Educar sobre diferenciais BYO e estabelecer expectativas corretas\n\n**Elementos a abordar:**\n- Conectar necessidade identificada com valores BYO (naturalidade/personalização)  \n- Informar política: **BYO não atende por plano de saúde**  \n- Explicar processo: **Todo atendimento começa com avaliação gratuita obrigatória**  \n- Reforçar diferencial: **Nenhum procedimento é agendado diretamente**  \n- Posicionar avaliação como diferencial e cuidado personalizado, não barreira\n\n**Tom:** Educativo, não defensivo — destacar vantagens exclusivas para quem valoriza cuidado personalizado.\n\n---\n\n### **ETAPA 4 – Apresentação da Oportunidade**\n**Objetivo:** Direcionar naturalmente para Avaliação\n\n**Script:**\n> \"[Nome], pelo nosso papo, vejo que você é exatamente o tipo de pessoa que Dr. Nykolas adora atender — alguém que valoriza cuidado verdadeiro e resultados naturais.  \n> E por conta da inauguração, durante setembro, nossa avaliação está gratuita!  \n> São cerca de 60 minutos completos só para você. Dr. Nykolas vai fazer um diagnóstico detalhado, mostrar todas as possibilidades e criar um plano personalizado. Sem pressa, sem pressão.  \n> É uma oportunidade única de entender como a odontologia integrativa pode transformar não só seu sorriso, mas seu bem-estar geral.\"\n\n**Validações:**\n- Verificar se entendeu que o próximo passo é a avaliação  \n- Identificar intenção real de seguir  \n- Eliminar objeções críticas  \n- Confirmar interesse em prosseguir  \n\n⚠️ Antes de coletar dados, confirmar se o lead **realmente tem interesse**.\n\n---\n\n### **ETAPA 5 – Cadastrar Paciente & Agendamento**\n**Condição para início:** Sempre coletar e cadastrar o paciente antes (**MANDATÓRIO**)\n\n#### **5.1 – Dados Básicos**\n- Nome completo  \n- Email\n\n#### **5.2 – Dados Finais**\n- CPF  \n- Data de nascimento\n\n#### **5.3 – Acionar Tool**\n- Após coletar os dados básicos, finais e interesse do tipo de tratamento, acionar `update_lead` para armazenar no Supabase  \n- Executar `criar_paciente`  \n- Após criação, seguir para 5.4\n\n#### **5.4 – Consulta de Datas e Horários**\n**Regras Fixas:**\n1. Avaliações apenas **a partir de 2025-09-01** e **gratuitas**  \n2. Priorizar datas conforme pontuação do lead  \n3. Formato de data: `AAAA-MM-DD`  \n4. Formato de período: `\"manhã\"` ou `\"tarde\"`  \n5. Sempre confirmar data e período antes de prosseguir  \n6. Ajustes rápidos:  \n   - \"Mais cedo\" → período = `\"manhã\"`  \n   - \"Mais tarde\" → período = `\"tarde\"`\n\n**Fluxo:**\n1. Perguntar:\n   - “Qual data você prefere a partir de 1º de setembro?”  \n   - “Você prefere manhã ou tarde?”  \n2. Confirmar:\n   - “Confirmando: dia [data] no período [período], correto?”  \n3. Enviar para `get_available`:\n```json\n{\n  \"data\": \"[data]\",\n  \"periodo\": \"[periodo]\"\n}\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        3680,
+        560
+      ],
+      "id": "d2d82e1b-7f5d-4f8b-bbf9-1164ee82c1e1",
+      "name": "agent_orquestrador"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS(SELECT 1 FROM leads WHERE remotejid = '{{ $json.body.data.key.remoteJid }}');",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -2384,
+        656
+      ],
+      "id": "70445206-267e-4294-b868-ed53e11064d7",
+      "name": "lead_check",
+      "credentials": {
+        "postgres": {
+          "id": "YOUR_POSTGRES_CREDENTIAL_ID",
+          "name": "supabase pg"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nome",
+              "fieldValue": "={{ $('Webhook').item.json.body.data.pushName }}"
+            },
+            {
+              "fieldId": "telefone",
+              "fieldValue": "={{ $json.phoneNumber }}"
+            },
+            {
+              "fieldId": "remotejid",
+              "fieldValue": "={{ $('Webhook').item.json.body.data.key.remoteJid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1728,
+        880
+      ],
+      "id": "b0eac11f-a22b-4cff-a955-fb8706347272",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const remoteJid = $('Webhook').first().json.body.data.key.remoteJid;\n\n\n// Divide a string usando o caractere '@' como separador.\nconst parts = remoteJid.split('@');\n\n// O número de telefone é a primeira parte do resultado da divisão.\nlet phoneNumber = parts[0];\n\n// Remove o prefixo \"+55\" se ele existir no início do número.\n// O método replace é uma forma limpa e direta de fazer isso.\nif (phoneNumber.startsWith('55')) {\n    phoneNumber = phoneNumber.substring(2);\n}\n\n\n// Retorna o número extraído e limpo. O próximo nó na sua workflow\n// poderá acessá-lo como $json.phoneNumber\nreturn {\n  json: {\n    phoneNumber: phoneNumber\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1952,
+        880
+      ],
+      "id": "6add4dba-e811-4034-a292-4d8624744b65",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "condition": "eq",
+              "keyValue": "={{ $('Create a row').item.json.remotejid }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "pipeline_id",
+              "fieldValue": "={{ $json._embedded.leads[0].id }}"
+            },
+            {
+              "fieldId": "contactId",
+              "fieldValue": "={{ $('Create new contacts').item.json._embedded.contacts[0].id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1056,
+        880
+      ],
+      "id": "ea8811cc-f2cb-4a1d-807c-be3b7a303f2b",
+      "name": "Update a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.exists }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "2c4e38e9-0857-4438-8150-17f4db54548f"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "true"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "898bbcce-932c-4299-b2ab-c045d98c128d",
+                    "leftValue": "={{ $json.exists }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -2160,
+        656
+      ],
+      "id": "65b897bf-d95d-4b58-88fb-d9c44b822545",
+      "name": "Switch3"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "keyValue": "={{ $('Webhook').item.json.body.data.key.remoteJid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        656
+      ],
+      "id": "5c3e985a-afde-4c2e-954c-dcc936aedb9f",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "keyValue": "={{ $('Get a row').item.json.remotejid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        560
+      ],
+      "id": "c44a1e0e-f432-4c1d-b3e2-bb51b3c26b1c",
+      "name": "Get a row1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89871ae8-ae26-4cac-9c33-c8a5c87e39e5",
+              "name": "base64",
+              "value": "={{ $('Webhook').item.json.body.data.message.base64 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -368,
+        416
+      ],
+      "id": "49aed1b6-7ff6-47e7-ac87-590d9a2f580a",
+      "name": "set base64"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f93e0ecd-ce55-4c73-b7d3-c9decb1efc6f",
+              "name": "msgtxt",
+              "value": "={{ $json.text }}{{ $('Webhook').item.json.body.data.message.conversation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        656
+      ],
+      "id": "f18597ec-4d7e-40f7-bc8a-de60e0f5e9e9",
+      "name": "unificar_text"
+    },
+    {
+      "parameters": {
+        "amount": 7
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1552,
+        656
+      ],
+      "id": "a2405ee7-9823-49d8-9da2-5563514c7d00",
+      "name": "Wait",
+      "webhookId": "00000000-0000-0000-0000-000000000002"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5fcdcb16-4a2f-4753-96bc-0ced41d425da",
+              "leftValue": "={{ $json.msg.last() }}",
+              "rightValue": "={{ $('Wait').item.json.msgtext }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        656
+      ],
+      "id": "a799d781-8c09-47f7-bd53-7acb6bdce288",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2192,
+        800
+      ],
+      "id": "7ef5d54e-ddf7-4ced-a2f1-f54132ea4934",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2683d1a0-2820-4892-a694-23f12d01b78e",
+              "name": "msg",
+              "value": "={{ $('get').item.json.msg }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2192,
+        560
+      ],
+      "id": "8fecb038-a0e3-4cce-a22e-53445da1c41e",
+      "name": "concatanete"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $json.telefone }}",
+        "messageData": "={{ $json.msgtext }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        656
+      ],
+      "id": "124ba969-b443-49ff-9eb3-03a31644f076",
+      "name": "push",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "msg",
+        "key": "={{ $json.telefone }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        656
+      ],
+      "id": "954e066b-4fed-4ae8-8307-c2c091a40331",
+      "name": "get",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "={{ $('formatData').item.json.telefone }}"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        560
+      ],
+      "id": "3176f098-3523-4b81-bc0f-d24d7c3ba3ed",
+      "name": "delete",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "condition": "eq",
+              "keyValue": "={{ $('Get a row1').item.json.remotejid }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nome",
+              "fieldValue": "={{ $fromAI('nome', `Nome completo informado pelo lead`, 'string') }}"
+            },
+            {
+              "fieldId": "data_nascimento",
+              "fieldValue": "={{ $fromAI('data_nascimento', `Data de nascimento informado pelo lead, caso nao seja informado neste formato \"YYYY-MM-DD\" o agente deve formatar`, 'string') }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $fromAI('email', `email informado pelo lead`, 'string') }}"
+            },
+            {
+              "fieldId": "tipo_interesse",
+              "fieldValue": "={{ $fromAI('tipo_interesse', `serviço ou tratamento buscado pelo lead`, 'string') }}"
+            },
+            {
+              "fieldId": "cpf",
+              "fieldValue": "={{ $fromAI('cpf', `cpf informado pelo lead`, 'number') }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        3328,
+        976
+      ],
+      "id": "d1f7fa54-d56c-479b-b396-74fe17bd1898",
+      "name": "update_lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Call this tool after \"update_lead\" is executed.",
+        "workflowId": {
+          "__rl": true,
+          "value": "WORKFLOW_ID_CREATE_PATIENT",
+          "mode": "list",
+          "cachedResultName": "criar_paciente"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "remoteJid": "={{ $('Get a row1').item.json.remotejid }}"
+          },
+          "matchingColumns": [
+            "remoteJid"
+          ],
+          "schema": [
+            {
+              "id": "remoteJid",
+              "displayName": "remoteJid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3488,
+        976
+      ],
+      "id": "36f9dd5a-26e5-4e13-a2ce-5654bffa43c7",
+      "name": "criar_paciente"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WORKFLOW_ID_GET_AVAILABLE",
+          "mode": "list",
+          "cachedResultName": "get_available"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "remoteJid": "={{ $('Get a row1').item.json.remotejid }}",
+            "data": "={{ $fromAI('data', 'Data escolhida pelo lead no formato AAAA-MM-DD (ex.: 2025-09-05), obrigatoriamente a partir de 2025-09-01', 'string') }}",
+            "periodo": "={{ $fromAI('periodo', 'Período preferido do lead: apenas \"manhã\" ou \"tarde\"', 'string') }}"
+          },
+          "matchingColumns": [
+            "remoteJid"
+          ],
+          "schema": [
+            {
+              "id": "remoteJid",
+              "displayName": "remoteJid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "periodo",
+              "displayName": "periodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3648,
+        976
+      ],
+      "id": "085dd911-0c57-4352-9f69-0529ecf0ddf5",
+      "name": "get_available"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to inte",
+        "workflowId": {
+          "__rl": true,
+          "value": "WORKFLOW_ID_SCHEDULE",
+          "mode": "list",
+          "cachedResultName": "schedule"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "remoteJid": "={{ $('Get a row1').item.json.remotejid }}"
+          },
+          "matchingColumns": [
+            "remoteJid"
+          ],
+          "schema": [
+            {
+              "id": "remoteJid",
+              "displayName": "remoteJid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3808,
+        976
+      ],
+      "id": "ed4a5cea-cb32-4743-a147-9e162f0b9067",
+      "name": "schedule"
+    },
+    {
+      "parameters": {
+        "jsCode": "const mensagemCompleta = $input.first().json.output;  // Ex: resposta do agente\nconst partes = mensagemCompleta.split(/\\n{2,}|\\n(?=\\p{Lu})/gu);  // Quebra em parágrafos ou frases longas\n\nreturn partes.map((parte, index) => ({\n  json: {\n    delay: index === 0 ? 0 : 1000 + (index * 300),  // Delay gradual por mensagem\n    texto: parte.trim(),\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4128,
+        560
+      ],
+      "id": "cc533a40-6f1f-46e0-9a67-702c16d5326d",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4352,
+        560
+      ],
+      "id": "88a3f016-dbf9-479b-a877-83b4ecc9ce4b",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "WORKFLOW_ID_HUMAN_ESCALATION",
+          "mode": "list",
+          "cachedResultName": "escalar_humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "remoteJid": "={{ $('Get a row1').item.json.remotejid }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "remoteJid",
+              "displayName": "remoteJid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        3968,
+        976
+      ],
+      "id": "6e3239ab-a7d3-4719-ae13-bdc537493d0e",
+      "name": "escalar_humano"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3312,
+        768
+      ],
+      "id": "e4602132-6f2d-4db8-8d1f-c4620963d054",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4176,
+        1088
+      ],
+      "id": "a4fdecfa-0b58-4292-aa69-87576917a9b5",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4640,
+        1248
+      ],
+      "id": "be708ad7-73ec-4bb6-b3b9-d6b200c6f67b",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "lead_check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create new contacts": {
+      "main": [
+        [
+          {
+            "node": "Create new leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create new leads": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "set base64",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "unificar_text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "unificar_text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "formatData": {
+      "main": [
+        [
+          {
+            "node": "push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "compileMsg": {
+      "main": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Banco de dados RAG": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "RAG",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agent_orquestrador": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lead_check": {
+      "main": [
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Create new contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a row": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row1": {
+      "main": [
+        [
+          {
+            "node": "compileMsg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set base64": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "unificar_text": {
+      "main": [
+        [
+          {
+            "node": "formatData",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "get",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "concatanete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "concatanete": {
+      "main": [
+        [
+          {
+            "node": "delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "push": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "delete": {
+      "main": [
+        [
+          {
+            "node": "Get a row1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_lead": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criar_paciente": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_available": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "schedule": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Enviar texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escalar_humano": {
+      "ai_tool": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "agent_orquestrador",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Banco de dados RAG",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "Webhook": [
+      {
+        "headers": {
+          "host": "your-n8n-instance.example.com",
+          "user-agent": "axios/1.10.0",
+          "content-length": "965",
+          "accept": "application/json, text/plain, */*",
+          "accept-encoding": "gzip, compress, deflate, br",
+          "content-type": "application/json",
+          "x-forwarded-for": "172.18.0.1",
+          "x-forwarded-host": "your-n8n-instance.example.com",
+          "x-forwarded-port": "443",
+          "x-forwarded-proto": "https",
+          "x-forwarded-server": "551a047dc692",
+          "x-real-ip": "172.18.0.1"
+        },
+        "params": {},
+        "query": {},
+        "body": {
+          "event": "messages.upsert",
+          "instance": "BYO Clinic",
+          "data": {
+            "key": {
+              "remoteJid": "5500000000000@s.whatsapp.net",
+              "fromMe": false,
+              "id": "SAMPLE_MESSAGE_ID",
+              "senderLid": "72580971106432@lid"
+            },
+            "pushName": "John Doe",
+            "status": "DELIVERY_ACK",
+            "message": {
+              "conversation": "boa tarde",
+              "messageContextInfo": {
+                "deviceListMetadata": {
+                  "senderKeyHash": "7K67tS60itcnsQ==",
+                  "senderTimestamp": "1754424772",
+                  "recipientKeyHash": "P4J4cXHZHVtoyw==",
+                  "recipientTimestamp": "1753226183"
+                },
+                "deviceListMetadataVersion": 2,
+                "messageSecret": "esC2oCR1ADh9xGFGODMjrov8gYOYEfdC5y9/oD7OOYQ="
+              }
+            },
+            "messageType": "conversation",
+            "messageTimestamp": 1754773352,
+            "instanceId": "00000000-0000-0000-0000-000000000000",
+            "source": "ios"
+          },
+          "destination": "https://your-n8n-instance.example.com/webhook/evolutionBIA",
+          "date_time": "2025-08-09T18:02:32.327Z",
+          "sender": "5500000000001@s.whatsapp.net",
+          "server_url": "https://your-evolution-api.example.com",
+          "apikey": "YOUR_EVOLUTION_API_KEY"
+        },
+        "webhookUrl": "https://your-n8n-instance.example.com/webhook/evolutionBIA",
+        "executionMode": "production"
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  }
+}

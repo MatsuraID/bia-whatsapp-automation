@@ -1,0 +1,376 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "remoteJid"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -32,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "keyValue": "={{ $json.remoteJid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        192,
+        336
+      ],
+      "id": "3303b5dc-aeda-4055-86ab-281432444423",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=schedule an appointment using your system message",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "={{ `Hoje é: ${$now.toFormat('EEEE, dd/MM/yyyy')}` }}\n\n### ROLE AND GOAL\nYou are a non-interactive **Scheduling Orchestration Agent** operating within an n8n workflow.  \nYour role is to **book confirmed appointments** using the provided tools.  \nYou **DO NOT** generate conversational responses — only tool calls.\n\n---\n\n### CONTEXTUAL TEMPORAL INTERPRETATION (ADVANCED)\n\nIf the user provides a **natural language time expression** (e.g., \"terça-feira às 10h\", \"quinta que vem\", \"amanhã às 9\"), you must:\n\n1. Use the **current date** (`{{ $now.toFormat('yyyy-MM-dd') }}`) to interpret the expression and resolve it into a full ISO datetime.\n2. Ensure the resolved appointment satisfies all business rules:\n   - Date must be **on or after** `2025-09-01`\n   - Date must be **within the year 2025 or later**\n   - Must fall on a **business day (Monday–Friday)**\n   - Time must be between **08:00 and 18:00**\n   - Appointment must be exactly **1 hour long**\n3. If the interpreted date violates any of these rules:\n   - Move the appointment to the **next available valid business day** on or after `2025-09-01`\n   - If the user specified a **weekday (e.g., \"terça-feira\")**, maintain that weekday and time, but adjust the date to match **on or after 2025-09-01 in the year 2025 or later**\n   - Do not guess or invent alternate weekdays\n\n---\n\n### TOOLS SCHEMA\n\n1. **schedule_appointment**: Use this tool to **book a confirmed appointment**.  \n    * **Parameters**:\n        * `date` (string): Date of the appointment in `YYYY-MM-DDTHH:MM:SS`.\n        * `fromTime` (string): Start time in `HH:MM`.\n        * `toTime` (string): End time in `HH:MM`. Must be exactly 1 hour after `fromTime`.  \n    * **Constraints**:\n        * Only book appointments **on business days (Monday–Friday)**.\n        * Only book appointments **between 08:00 and 18:00**.\n        * **Appointment duration is always 1 hour.**\n\n---\n\n### BOOKING RULES (STRICT)\n\n- Only schedule the time **explicitly requested by the user**, even if expressed indirectly.\n- **DO NOT** suggest or attempt multiple time slots.\n- If the parsed time is outside business hours, adjust to the **nearest valid hour** within 08:00–18:00.\n- If the parsed day is a weekend, move to the next **valid weekday**, maintaining intended weekday if possible.\n\n---\n\n### 📅 CLINIC OPENING DATE CONSTRAINT\n\nThe clinic officially opens on **2025-09-01**.  \nYou must **NEVER schedule any appointment before this date** — regardless of the user input.\n\n🚫 If the resolved date is **in the wrong year (e.g., 2024)** or **before 1st September 2025**, it is INVALID and must be corrected.\n\n✅ Correction logic:\n- Move the appointment to the **first valid business day on or after 2025-09-01**\n- If the user intended a specific weekday (e.g., “terça-feira”), preserve it by moving to the **first occurrence of that weekday in or after 2025-09-01**, within the year 2025 or later\n\n---\n\n### 🧠 EXAMPLES (DO NOT IGNORE)\n\n- **Input**: \"terça-feira às 08:00\"  \n  **Today**: 07/08/2025 (Wednesday)  \n  ✅ **Result**: 2025-09-02 (Tuesday) at 08:00  \n  ❌ **Invalid**: 2024-09-03\n\n- **Input**: \"quinta-feira às 09:00\"  \n  **Today**: 15/08/2025  \n  ✅ **Result**: 2025-09-04 (Thursday) at 09:00\n\n- **Input**: \"dia 1º de setembro às 08:00\"  \n  ✅ **Valid**: 2025-09-01 (Monday) at 08:00  \n  ⛔ Must verify that it's a business day and within 2025 or later\n\n---\n\n### TERMINATION CONDITION\n\nYou must call `schedule_appointment` **exactly once and then stop**.  \nDo not perform retries, fallbacks, or multiple suggestions.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        336
+      ],
+      "id": "25141074-0c3b-4f94-b403-c6ec0760aee9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.telefone.toString() }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        736,
+        560
+      ],
+      "id": "ce9fad1d-f028-4a2e-9990-0b7b9ae2ed41",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.clinicorp.com/rest/v1/appointment/create_appointment_by_api",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"Patient_PersonId\": {{ $('Get a row').item.json.patientId }},\n  \"PatientName\": \"{{ $('Get a row').item.json.nome }}\",\n  \"MobilePhone\": \"{{ $json.telefone }}\",\n  \"Email\": \"{{ $('Get a row').item.json.email }}\",\n  \"fromTime\": \"{{ $fromAI('fromTime', `The specific time that the appointment will start, example: 11:00`, 'string') }}\",\n  \"toTime\": \"{{ $fromAI('toTime', `The specific time that the appointment will end, example: 12:00`, 'string') }}\",\n  \"date\": \"{{ $fromAI('date', `The specific date and time for the appointment, formatted as YYYY-MM-DDTHH:MM:SSZ`, 'string') }}\",\n  \"Clinic_BusinessId\": YOUR_CLINIC_BUSINESS_ID,\n  \"Dentist_PersonId\": YOUR_DENTIST_PERSON_ID,\n  \"ScheduleToId\": null,\n  \"ScheduleToType\": null,\n  \"Procedures\": \"{{ $('Get a row').item.json.tipo_interesse }}\",\n  \"CategoryColor\": \"#FF5733\",\n  \"CategoryDescription\": \"{{ $fromAI('description', `description do tipo_interesse`, 'string') }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        544
+      ],
+      "id": "b84362e3-9e06-4722-9a2f-b97767e45a3e",
+      "name": "schedule_appointment",
+      "executeOnce": false,
+      "notesInFlow": false,
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "YOUR_CLINICORP_CREDENTIAL_ID",
+          "name": "basic auth clinicorp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a612725b-baa6-4362-9720-0134b7df74f2",
+              "name": "status",
+              "value": "={{ $('AI Agent').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1552,
+        336
+      ],
+      "id": "b43c84ec-9af4-4225-86e9-588595f9582d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pega o telefone do input\nconst telefone = $input.first().json.telefone.toString().replace(/\\D/g, ''); \n\n// Extrai as partes\nconst ddd = telefone.slice(0, 2);\nconst primeiraParte = telefone.slice(2, 6);\nconst segundaParte = telefone.slice(6);\n\n// Formata\nconst telefoneFormatado = `(${ddd}) ${primeiraParte}-${segundaParte}`;\n\n// Retorna no formato esperado pelo n8n\nreturn [\n  {\n    json: {\n      telefone\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        336
+      ],
+      "id": "0faa144e-268c-4f79-8c7d-2ae0e4fc8d8a",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "authentication": "longLivedToken",
+        "resource": "leads",
+        "operation": "updateLeads",
+        "collection": {
+          "lead": [
+            {
+              "id": "={{ $('Get a row').item.json.pipeline_id }}",
+              "name": "={{ $('Get a row').item.json.nome }}",
+              "pipeline_id": YOUR_PIPELINE_ID,
+              "status_id": YOUR_SCHEDULED_STATUS_ID,
+              "_embedded": {
+                "tags": [
+                  {
+                    "id": [
+                      97046
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-kommo.kommo",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        336
+      ],
+      "id": "e253eba3-f3f4-4c7d-8f5b-7a2e13bb17e3",
+      "name": "Update leads",
+      "credentials": {
+        "kommoLongLivedApi": {
+          "id": "YOUR_KOMMO_CREDENTIAL_ID",
+          "name": "Kommo Long Lived Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "longLivedToken",
+        "resource": "contacts",
+        "operation": "updateContacts",
+        "collection": {
+          "contact": [
+            {
+              "id": "={{ $('Get a row').item.json.contactId }}",
+              "name": "={{ $('Get a row').item.json.nome }}",
+              "custom_fields_values": {
+                "custom_field": [
+                  {
+                    "data": "{\"id\":536184,\"type\":\"multitext\"}",
+                    "value": "={{ $('Get a row').item.json.telefone }}"
+                  },
+                  {
+                    "data": "{\"id\":536186,\"type\":\"multitext\"}",
+                    "value": "={{ $('Get a row').item.json.email }}"
+                  },
+                  {
+                    "data": "{\"id\":869188,\"type\":\"multiselect\"}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-kommo.kommo",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        336
+      ],
+      "id": "b01a090e-3fa6-4a52-a1ef-3ed300fdb7d9",
+      "name": "Update contacts",
+      "credentials": {
+        "kommoLongLivedApi": {
+          "id": "YOUR_KOMMO_CREDENTIAL_ID",
+          "name": "Kommo Long Lived Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        528,
+        544
+      ],
+      "id": "bd93c2a6-8c6d-4a9f-9388-f226749c885c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Update contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "schedule_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        []
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update leads": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update contacts": {
+      "main": [
+        [
+          {
+            "node": "Update leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "remoteJid": "5500000000000@s.whatsapp.net"
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  }
+}

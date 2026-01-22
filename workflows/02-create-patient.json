@@ -1,0 +1,308 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "remoteJid"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        96,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.clinicorp.com/rest/v1/patient/create",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "subscriber_id",
+              "value": "byoclinic"
+            },
+            {
+              "name": "Name",
+              "value": "={{ $json.nome }}"
+            },
+            {
+              "name": "BirthDate",
+              "value": "={{ $json.data_nascimento }}"
+            },
+            {
+              "name": "Sex",
+              "value": "M"
+            },
+            {
+              "name": "Email",
+              "value": "={{ $json.email }}"
+            },
+            {
+              "name": "MobilePhone",
+              "value": "={{ $json.telefone }}"
+            },
+            {
+              "name": "DocumentId",
+              "value": "={{ $json.cpf }}"
+            },
+            {
+              "name": "OtherDocumentId"
+            },
+            {
+              "name": "Notes",
+              "value": "={{ $json.tipo_interesse }}"
+            },
+            {
+              "name": "IgnoreSameName",
+              "value": "X"
+            },
+            {
+              "name": "IgnoreSameDoc",
+              "value": "X"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        352
+      ],
+      "id": "ad6eaf50-1c11-4ec7-bb8f-4a07f7b4aab7",
+      "name": "cria_paciente",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "YOUR_CLINICORP_CREDENTIAL_ID",
+          "name": "basic auth clinicorp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "condition": "eq",
+              "keyValue": "={{ $('get_info').item.json.remotejid }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "patientId",
+              "fieldValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        352
+      ],
+      "id": "261baff9-54b7-4cfa-bdb5-2daa93dc191a",
+      "name": "update_patientId",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "keyValue": "={{ $json.remoteJid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        320,
+        352
+      ],
+      "id": "253ee678-a27f-481e-89d3-fbbd649d81f8",
+      "name": "get_info",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a612725b-baa6-4362-9720-0134b7df74f2",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1216,
+        352
+      ],
+      "id": "37dd2e04-1c6d-4609-9019-0c940e1803e0",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e2d5b751-db4b-4ce8-95b8-b229f9c9b5fd",
+              "leftValue": "={{ $json.patientId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        352
+      ],
+      "id": "21cfe896-de16-468f-8161-dd97b6d01734",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56c6c1c9-466f-4a8e-beb4-5644b267614f",
+              "name": "resultado",
+              "value": "paciente ja esta devidamente cadastrado nao mostra esta mensagem na resposta ao lead",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        496
+      ],
+      "id": "bd44b63d-f13c-476d-98bb-cc1444a10599",
+      "name": "Edit Fields1"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "get_info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cria_paciente": {
+      "main": [
+        [
+          {
+            "node": "update_patientId",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update_patientId": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_info": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "cria_paciente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  }
+}

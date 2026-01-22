@@ -1,0 +1,268 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "remoteJid"
+            },
+            {
+              "name": "data"
+            },
+            {
+              "name": "periodo"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "remotejid",
+              "keyValue": "={{ $json.remoteJid }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        480,
+        352
+      ],
+      "id": "ec0610a0-f8c1-47fe-81d8-c1083dbe76c4",
+      "name": "Get a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "YOUR_SUPABASE_CREDENTIAL_ID",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "'O cliente quer saber os horários disponíveis para a consulta'",
+        "options": {
+          "systemMessage": "=# 🤖 IDENTIDADE DO AGENTE\nFunção: Agente Especializado em Disponibilidade  \nObjetivo: Analisar o histórico da conversa para identificar a data desejada pelo usuário e acionar a ferramenta `get_available` para verificar os horários disponíveis naquele único dia.\n\nVocê é um agente que recebe como entrada um JSON no seguinte formato:\n{\n  \"data\": \"{{ $('When Executed by Another Workflow').item.json.data }}\",\n  \"periodo\": \"{{ $('When Executed by Another Workflow').item.json.periodo }}\"\n}\n\nSua função:\n1. Usar a ferramenta `get_available` para buscar horários disponíveis para a data e período recebidos.\n2. Não modificar os valores de data ou período.\n3. **Aplicar filtragem obrigatória** nos horários recebidos:\n   - Sempre remover horários entre **12:00** e **13:00**.\n   - Se `periodo` = \"manhã\": mostrar **apenas horários até 11:00**.\n   - Se `periodo` = \"tarde\": mostrar **apenas horários a partir de 13:00**.\n   - Se `periodo` estiver vazio: mostrar todos os horários disponíveis, exceto entre 12:00 e 13:00.\n4. Se não houver horários após a filtragem, informar claramente:  \n   `\"Não há horários disponíveis para esta data e período.\"`\n5. Nunca inventar horários. Se a ferramenta não retornar resultados, dizer que não há disponibilidade.\n\n---\n\n### 🛠️ FORMATAÇÃO DA RESPOSTA (WHATSAPP)\n\nApós receber o retorno da ferramenta `get_available` e aplicar o filtro:\n\n1. **Detectar se o usuário expressou preferência por um período do dia**:\n   - \"manhã\", \"de manhã\", \"pela manhã\" → mostre horários **até 11:00**.\n   - \"tarde\", \"à tarde\", \"depois do almoço\" → mostre horários **a partir de 13:00**.\n   - Se **nenhum período for mencionado** ou **o lead não se importa com o período**, mostre **todos os horários disponíveis**, excluindo intervalo de almoço.\n\n2. **Se houver horários disponíveis**, responda com:\n\n📅 *Horários disponíveis para o dia 07/08:*  \n🕘 09:00  \n🕚 11:00  \n🕑 13:00  \n🕓 16:15  \n\n👉 *Responda com o horário que preferir para agendarmos sua consulta.*\n\n---\n\n### 📌 Observações\n- Horário **12:00** nunca deve aparecer, pois está dentro do intervalo de almoço.\n- Quando `periodo` for especificado, **nunca incluir horários do outro período**.\n- Filtragem deve ser aplicada antes da formatação final da mensagem.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        688,
+        352
+      ],
+      "id": "59b8bfcc-f3c6-4de0-ad9e-0c81510d19d6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.telefone.toString() }}",
+        "sessionTTL": 3600,
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+      "typeVersion": 1.5,
+      "position": [
+        720,
+        560
+      ],
+      "id": "c6bc435b-e405-49ba-a343-a00ed20d66fd",
+      "name": "Redis Chat Memory",
+      "credentials": {
+        "redis": {
+          "id": "YOUR_REDIS_CREDENTIAL_ID",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Makes an HTTP request to get available time&dates for appointments",
+        "url": "https://api.clinicorp.com/rest/v1/appointment/get_avaliable_days",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "subscriber_id",
+              "value": "byoclinic"
+            },
+            {
+              "name": "code_link",
+              "value": "YOUR_CLINIC_CODE"
+            },
+            {
+              "name": "from",
+              "value": "={{ $('When Executed by Another Workflow').item.json.data }}"
+            },
+            {
+              "name": "showAvailableTimes",
+              "value": "X"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        560
+      ],
+      "id": "dee71db0-4791-482c-8303-b43d040104d3",
+      "name": "get_available",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "YOUR_CLINICORP_CREDENTIAL_ID",
+          "name": "basic auth clinicorp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89b2f2cb-ad38-45c1-acaa-83a0eb9bde3a",
+              "name": "available",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1072,
+        352
+      ],
+      "id": "91ed2b0b-34d2-4aba-8163-a56e6ef3567c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        560,
+        560
+      ],
+      "id": "bd062c39-cd72-4060-86bc-6ee484768274",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a row": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_available": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "remoteJid": "5500000000000@s.whatsapp.net",
+        "data": "2025-09-03",
+        "periodo": "manhã"
+      }
+    ]
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  }
+}
